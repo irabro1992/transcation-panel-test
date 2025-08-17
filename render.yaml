@@ -1,0 +1,91 @@
+services:
+  # Database Service (PostgreSQL on Render)
+  - type: pserv
+    name: transaction-db
+    env: docker
+    plan: starter
+    dockerfilePath: ./docker/Dockerfile.postgres
+    envVars:
+      - key: POSTGRES_DB
+        value: transaction_db
+      - key: POSTGRES_USER
+        value: transaction_user
+      - key: POSTGRES_PASSWORD
+        generateValue: true
+        
+  # Backend Service
+  - type: web
+    name: transaction-backend
+    env: docker
+    dockerfilePath: ./Backend/Dockerfile
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: transaction-db
+          property: host
+      - key: DB_PORT
+        fromService:
+          type: pserv
+          name: transaction-db
+          property: port
+      - key: DB_USER
+        value: transaction_user
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: transaction-db
+          property: password
+      - key: DB_NAME
+        value: transaction_db
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BCRYPT_SALT_ROUNDS
+        value: 12
+    buildCommand: npm install
+    startCommand: npm start
+    
+  # Frontend Service  
+  - type: web
+    name: transaction-frontend
+    env: docker
+    dockerfilePath: ./Frontend/Dockerfile
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: transaction-db
+          property: host
+      - key: DB_PORT
+        fromService:
+          type: pserv
+          name: transaction-db
+          property: port
+      - key: DB_USER
+        value: transaction_user
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: transaction-db
+          property: password
+      - key: DB_NAME
+        value: transaction_db
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BCRYPT_SALT_ROUNDS
+        value: 12
+      - key: BACKEND_URL
+        fromService:
+          type: web
+          name: transaction-backend
+          property: host
+    buildCommand: npm install
+    startCommand: npm start
